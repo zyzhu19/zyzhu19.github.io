@@ -74,10 +74,33 @@
             text-decoration-thickness: 1.6px; /* 更明显的下划线（可选） */
             text-underline-offset: 3px;        /* 与文字略微分离，视觉更好（可选） */
         }
+        /* Language switch: preserve the original Chinese homepage. */
+        header { position: relative; }
+        .language-switch {
+            position: absolute;
+            top: 12px;
+            right: max(12px, calc((100% - 864px) / 2));
+            display: inline-block;
+            padding: 7px 13px;
+            border: 1px solid rgba(255, 255, 255, .9);
+            border-radius: 5px;
+            background: #007acc;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.4;
+            text-decoration: none;
+        }
+        .language-switch:hover, .language-switch:focus-visible {
+            background: #fff;
+            color: #007acc;
+            text-decoration: none;
+        }
     </style>
 </head>
 <body>
     <header>
+        <a class="language-switch" href="/en/" lang="en" hreflang="en" aria-label="Switch to English">English</a>
         <img src="一寸.jpg" alt="朱志颖的照片" class="profile-pic">
         <h1>朱志颖</h1>
         <p class="subtitle">副教授 · 硕导</p>
