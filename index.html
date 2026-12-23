@@ -96,6 +96,22 @@
             color: #007acc;
             text-decoration: none;
         }
+
+        #papers-container .paper-more {
+            margin: 0 0 0.6em 40px;
+            padding: 4px 10px;
+            border: 1px solid #007acc;
+            border-radius: 4px;
+            background: white;
+            color: #007acc;
+            font: inherit;
+            font-size: 0.9em;
+            cursor: pointer;
+        }
+        #papers-container .paper-more:hover,
+        #papers-container .paper-more:focus-visible {
+            background: #eef6fc;
+        }
     </style>
 </head>
 <body>
@@ -229,16 +245,19 @@
     </footer>
 	
     <script>
-    // 将论文条目按页内提取到的年份自动分组并按年份降序显示，同时按显示顺序顺序编号
+
+    // 按年份分组；每年优先展示第一作者（含共同一作）及通讯作者论文。
     (function() {
         const list = document.getElementById('papers-list');
         if (!list) return;
 
+        function isLeadAuthor(authors) {
+            return /^\s*Z\.\s*Zhu(?=\s*[,，*#]|$)/i.test(authors) ||
+                /(?:^|[,，]\s*|\band\s+)Z\.\s*Zhu\s*[*#]/i.test(authors);
+        }
         const items = Array.from(list.querySelectorAll('li'));
-        // 正则匹配年份（例如 2021、1999 等）
         const yearRegex = /\b(19|20)\d{2}\b/;
         const groups = {};
-
         items.forEach(li => {
             const text = li.textContent || '';
             const match = text.match(yearRegex);
@@ -246,41 +265,59 @@
             if (!groups[year]) groups[year] = [];
             groups[year].push(li);
         });
-
-        // 对年份进行排序，数字年份降序，"未标注年份"放在最后
         const years = Object.keys(groups).sort((a, b) => {
             if (a === '未标注年份') return 1;
             if (b === '未标注年份') return -1;
             return parseInt(b, 10) - parseInt(a, 10);
         });
 
-        // 创建新容器并插入分组内容
         const container = document.createElement('div');
         container.className = 'papers-by-year';
-
-        // 顺序编号计数器（按页面显示顺序从 1 开始）
-        let counter = 1;
-
-        years.forEach(year => {
+        function renumber() {
+            let counter = 1;
+            container.querySelectorAll('li').forEach(li => {
+                if (!li.closest('ul').hidden) {
+                    li.querySelector('.paper-index').textContent = counter++ + '.';
+                }
+            });
+        }
+        years.forEach((year, groupIndex) => {
             const h3 = document.createElement('h3');
             h3.textContent = year;
             container.appendChild(h3);
-
-            const ul = document.createElement('ul');
+            const primary = document.createElement('ul');
+            const other = document.createElement('ul');
+            other.id = 'other-papers-' + groupIndex;
+            other.hidden = true;
             groups[year].forEach(li => {
-                // 将原始 li 元素移动到新的列表中（保持其 innerHTML），并在前面加上顺序编号
-                const newLi = document.createElement('li');
-                // 使用 span 保持样式自定义
-                newLi.innerHTML = '<span class="paper-index">' + (counter++) + '.</span> ' + li.innerHTML;
-                ul.appendChild(newLi);
+                const authors = (li.textContent || '').split(/["“]/, 1)[0];
+                const index = document.createElement('span');
+                index.className = 'paper-index';
+                li.prepend(index, document.createTextNode(' '));
+                (isLeadAuthor(authors) ? primary : other).appendChild(li);
             });
-            container.appendChild(ul);
+            if (primary.children.length) container.appendChild(primary);
+            if (other.children.length) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'paper-more';
+                button.setAttribute('aria-controls', other.id);
+                button.setAttribute('aria-expanded', 'false');
+                const count = other.children.length;
+                button.textContent = 'More（' + count + ' 篇）';
+                button.addEventListener('click', () => {
+                    other.hidden = !other.hidden;
+                    button.setAttribute('aria-expanded', String(!other.hidden));
+                    button.textContent = other.hidden ? 'More（' + count + ' 篇）' : 'Less（收起）';
+                    renumber();
+                });
+                container.append(button, other);
+            }
         });
 
-        // 替换原始 flat list
         const papersContainer = document.getElementById('papers-container');
-        papersContainer.innerHTML = '';
-        papersContainer.appendChild(container);
+        papersContainer.replaceChildren(container);
+        renumber();
     })();
     </script>
 </body>
